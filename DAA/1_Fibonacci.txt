@@ -1,0 +1,43 @@
+#include <iostream>
+using namespace std;
+
+// Iterative Fibonacci
+int fib_iterative(int n, int &step_count) {
+    step_count = 0;
+
+    if(n <= 1) {
+        step_count++;
+        return n;
+    }
+    int a = 0, b = 1, c;
+    step_count += 2; // for a and b initialization
+    for(int i = 2; i <= n; i++) {
+        step_count++;      // for loop check
+        c = a + b;         
+        a = b;
+        b = c;
+        step_count += 3;   // for c, a, b updates
+    }
+    return b;
+}
+
+// Recursive Fibonacci
+int fib_recursive(int n, int &step_count) {
+    step_count++;
+    if(n <= 1) return n;
+    return fib_recursive(n-1, step_count) + fib_recursive(n-2, step_count);
+}
+
+int main() {
+    int n, steps_iter = 0, steps_rec = 0;
+    cout << "Enter n: ";
+    cin >> n;
+
+    int fib_it = fib_iterative(n, steps_iter);
+    int fib_rec = fib_recursive(n, steps_rec);
+
+    cout << "Iterative Fibonacci(" << n << ") = " << fib_it << ", Steps = " << steps_iter << endl;
+    cout << "Recursive Fibonacci(" << n << ") = " << fib_rec << ", Steps = " << steps_rec << endl;
+
+    return 0;
+}

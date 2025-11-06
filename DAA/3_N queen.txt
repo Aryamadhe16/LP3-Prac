@@ -1,0 +1,65 @@
+#include <iostream>
+using namespace std;
+
+#define N 4
+int board[N][N];
+
+// Function to check if a queen can be placed at board[row][col]
+bool isSafe(int row, int col) {
+    for (int i = 0; i < col; i++)  // Check left side of the same row
+        if (board[row][i]) return false;
+
+    for (int i = row, j = col; i >= 0 && j >= 0; i--, j--) // upper diagonal
+        if (board[i][j]) return false;
+
+    for (int i = row, j = col; j >= 0 && i < N; i++, j--) // lower diagonal
+        if (board[i][j]) return false;
+
+    return true;
+}
+
+// Backtracking function to solve N-Queens
+bool solve(int col) {
+    if (col >= N) return true;
+
+    for (int i = 0; i < N; i++) {
+        if (board[i][col] == 1) // skip already placed queen
+            continue;
+
+        if (isSafe(i, col)) {
+            board[i][col] = 1;
+            if (solve(col + 1)) return true;
+            board[i][col] = 0; // backtrack
+        }
+    }
+    return false;
+}
+
+int main() {
+    int row, col;
+    cout << "Enter first queen position (row col): ";
+    cin >> row >> col;
+
+    // Initialize all cells to 0
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++)
+            board[i][j] = 0;
+
+    // Place the first queen
+    board[row - 1][col - 1] = 1;
+
+    // Solve from next column
+    if (solve(0)) {
+        cout << "\nN-Queen Solution:\n";
+        for (int i = 0; i < N; i++) {
+            for (int j = 0; j < N; j++)
+                cout << (board[i][j] ? "Q " : ". ");
+            cout << endl;
+        }
+    } else {
+        cout << "No solution exists.\n";
+    }
+
+    return 0;
+}
+s

@@ -1,0 +1,63 @@
+# ✉ Email Spam Classification using KNN and SVM
+# (Run cell-by-cell in Jupyter)
+
+# Step 1: Import libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+import matplotlib.pyplot as plt
+
+# Step 2: Load dataset (download from Kaggle and name it 'spam_email.csv')
+df = pd.read_csv('spam_email.csv')
+
+# Step 3: View basic info
+print(df.shape)
+df.head()
+  
+df = df.dropna()   # removes rows with any NaN
+
+# Step 4: Separate features (X) and target (y)
+X = df.iloc[:, 1:-1]   # skip first column (email name), take all word columns
+y = df.iloc[:, -1]     # last column = spam(1) or not spam(0)
+
+# Step 5: Split data into train and test sets
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Step 6: Feature scaling
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Step 7: Train K-Nearest Neighbors model
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train, y_train)
+y_pred_knn = knn.predict(X_test)
+
+# Step 8: Train Support Vector Machine model
+svm = SVC(kernel='linear')
+svm.fit(X_train, y_train)
+y_pred_svm = svm.predict(X_test)
+
+# Step 9: Evaluate both models
+print("\n🔹 KNN Results:")
+print("Accuracy:", accuracy_score(y_test, y_pred_knn))
+print(confusion_matrix(y_test, y_pred_knn))
+
+print("\n🔹 SVM Results:")
+print("Accuracy:", accuracy_score(y_test, y_pred_svm))
+print(confusion_matrix(y_test, y_pred_svm))
+
+# Step 10: Compare Accuracy with Bar Chart
+models = ['KNN', 'SVM']
+accuracy = [accuracy_score(y_test, y_pred_knn), accuracy_score(y_test, y_pred_svm)]
+
+plt.bar(models, accuracy, color=['skyblue','lightgreen'])
+plt.ylabel('Accuracy')
+plt.title('Model Comparison - Email Spam Detection')
+plt.show()
+
+# ✅ End of Notebook

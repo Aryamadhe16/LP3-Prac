@@ -1,0 +1,54 @@
+# 🧩 Step 1: Import libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.metrics import confusion_matrix, accuracy_score
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+
+# 🧮 Step 2: Load dataset
+df = pd.read_csv('Churn_Modelling.csv')  # Download from Kaggle and keep in same folder
+print(df.shape)
+df.head()
+
+# 🧾 Step 3: Feature and Target selection
+X = df.iloc[:, 3:-1].values   # Independent features
+y = df.iloc[:, -1].values     # Dependent variable (Exited)
+
+# Encode categorical data (Geography, Gender)
+le1 = LabelEncoder()
+le2 = LabelEncoder()
+X[:, 1] = le1.fit_transform(X[:, 1])  # Geography
+X[:, 2] = le2.fit_transform(X[:, 2])  # Gender
+
+# 🧱 Step 4: Split dataset into train and test
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# ⚖ Step 5: Normalize (Feature Scaling)
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+
+# 🧠 Step 6: Build ANN Model
+model = Sequential()
+model.add(Dense(6, activation='relu', input_dim=X_train.shape[1]))  # input + hidden layer 1
+model.add(Dense(6, activation='relu'))                              # hidden layer 2
+model.add(Dense(1, activation='sigmoid'))                           # output layer
+
+# 🔧 Step 7: Compile the model
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+# 🚀 Step 8: Train the model
+model.fit(X_train, y_train, batch_size=32, epochs=50, verbose=1)
+
+# 🧩 Step 9: Evaluate on test data
+y_pred = model.predict(X_test)
+y_pred = (y_pred > 0.5)   # Convert probabilities to binary (0/1)
+
+# 🧾 Step 10: Print Accuracy and Confusion Matrix
+acc = accuracy_score(y_test, y_pred)
+cm = confusion_matrix(y_test, y_pred)
+
+print("\n Model Accuracy:", acc)
+print("\n Confusion Matrix:\n", cm)

@@ -1,0 +1,108 @@
+# Simple Implementation of KNN and Random Forest on Diabetes Dataset
+
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    confusion_matrix, accuracy_score, precision_score, recall_score,
+    mean_squared_error, r2_score, roc_auc_score, roc_curve
+)
+import matplotlib.pyplot as plt
+
+# Load dataset
+df = pd.read_csv("diabetes.csv")
+print(df.head())
+print("\nDataset shape:", df.shape)
+
+# Separate features and target
+X = df.drop(columns=['Outcome'])
+y = df['Outcome']
+
+# Scale features
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Split into train and test sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X_scaled, y, test_size=0.2, random_state=1, stratify=y
+)
+
+# ==============================
+# KNN MODEL
+# ==============================
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X_train, y_train)
+y_pred_knn = knn.predict(X_test)
+
+# Evaluation
+print("\n=== KNN RESULTS ===")
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred_knn))
+print("Accuracy:", accuracy_score(y_test, y_pred_knn))
+print("Error Rate:", 1 - accuracy_score(y_test, y_pred_knn))
+print("Precision:", precision_score(y_test, y_pred_knn))
+print("Recall:", recall_score(y_test, y_pred_knn))
+print("MSE:", mean_squared_error(y_test, y_pred_knn))
+print("R2 Score:", r2_score(y_test, y_pred_knn))
+print("ROC AUC:", roc_auc_score(y_test, y_pred_knn))
+
+# Cross-validation
+cv_scores_knn = cross_val_score(knn, X_scaled, y, cv=5)
+print("\nCross-validation scores (KNN):", cv_scores_knn)
+print("Mean CV Accuracy (KNN):", np.mean(cv_scores_knn))
+
+# Hyperparameter tuning
+param_grid_knn = {'n_neighbors': np.arange(1, 25)}
+knn_gs = GridSearchCV(KNeighborsClassifier(), param_grid_knn, cv=5)
+knn_gs.fit(X_scaled, y)
+print("\nBest K value:", knn_gs.best_params_)
+print("Best CV Accuracy:", knn_gs.best_score_)
+
+# ==============================
+# RANDOM FOREST MODEL
+# ==============================
+rf = RandomForestClassifier(random_state=1)
+rf.fit(X_train, y_train)
+y_pred_rf = rf.predict(X_test)
+
+# Evaluation
+print("\n=== RANDOM FOREST RESULTS ===")
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred_rf))
+print("Accuracy:", accuracy_score(y_test, y_pred_rf))
+print("Error Rate:", 1 - accuracy_score(y_test, y_pred_rf))
+print("Precision:", precision_score(y_test, y_pred_rf))
+print("Recall:", recall_score(y_test, y_pred_rf))
+print("MSE:", mean_squared_error(y_test, y_pred_rf))
+print("R2 Score:", r2_score(y_test, y_pred_rf))
+print("ROC AUC:", roc_auc_score(y_test, y_pred_rf))
+
+# Cross-validation
+cv_scores_rf = cross_val_score(rf, X_scaled, y, cv=5)
+print("\nCross-validation scores (Random Forest):", cv_scores_rf)
+print("Mean CV Accuracy (Random Forest):", np.mean(cv_scores_rf))
+
+# Hyperparameter tuning
+param_grid_rf = {
+    'n_estimators': [50, 100, 150],
+    'max_depth': [None, 5, 10]
+}
+rf_gs = GridSearchCV(RandomForestClassifier(random_state=1), param_grid_rf, cv=5, n_jobs=-1)
+rf_gs.fit(X_scaled, y)
+print("\nBest Parameters (Random Forest):", rf_gs.best_params_)
+print("Best CV Accuracy:", rf_gs.best_score_)
+
+# ==============================
+# ROC CURVES
+# ==============================
+fpr_knn, tpr_knn, _ = roc_curve(y_test, y_pred_knn)
+fpr_rf, tpr_rf, _ = roc_curve(y_test, y_pred_rf)
+
+plt.plot(fpr_knn, tpr_knn, label="KNN")
+plt.plot(fpr_rf, tpr_rf, label="Random Forest")
+plt.xlabel("False Positive Rate")
+plt.ylabel("True Positive Rate")
+plt.title("ROC Curve Comparison")
+plt.legend()
+plt.show()

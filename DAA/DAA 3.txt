@@ -1,0 +1,45 @@
+#include <iostream>
+#include <algorithm>
+using namespace std;
+
+struct Item {
+    float value, weight;
+    float ratio;
+};
+
+bool cmp(Item a, Item b) {
+    return a.ratio > b.ratio;   // Sort by ratio (value/weight)
+}
+
+int main() {
+    int n;
+    float capacity;
+    cout << "Enter number of items: ";
+    cin >> n;
+    cout << "Enter capacity of knapsack: ";
+    cin >> capacity;
+
+    Item items[20];
+    cout << "Enter value and weight of each item:\n";
+    for (int i = 0; i < n; i++) {
+        cin >> items[i].value >> items[i].weight;
+        items[i].ratio = items[i].value / items[i].weight;
+    }
+
+    sort(items, items + n, cmp);
+
+    float totalValue = 0, remaining = capacity;
+
+    for (int i = 0; i < n; i++) {
+        if (items[i].weight <= remaining) {
+            totalValue += items[i].value;
+            remaining -= items[i].weight;
+        } else {
+            totalValue += items[i].ratio * remaining;
+            break;
+        }
+    }
+
+    cout << "\nMaximum value in knapsack = " << totalValue << endl;
+    return 0;
+}

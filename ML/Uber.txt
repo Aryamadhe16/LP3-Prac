@@ -1,0 +1,76 @@
+# 🧭 Uber Fare Prediction - Easy Jupyter Notebook Version
+# (Run cell-by-cell in Jupyter)
+
+# Step 1: Import libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import r2_score, mean_squared_error
+import matplotlib.pyplot as plt
+
+# Step 2: Load dataset (download from Kaggle and name it 'uber_fares.csv')
+df = pd.read_csv('uber_fares.csv')
+
+# Step 3: Select useful columns
+df = df[['fare_amount','pickup_longitude','pickup_latitude','dropoff_longitude','dropoff_latitude','passenger_count']]
+
+# Step 4: Remove missing and invalid data
+df = df.dropna()
+df = df[(df['fare_amount'] > 0) & (df['passenger_count'] > 0)]
+
+# Step 5: Calculate distance using Haversine formula
+def haversine(lon1, lat1, lon2, lat2):
+    lon1, lat1, lon2, lat2 = map(np.radians,[lon1, lat1, lon2, lat2])
+    dlon = lon2 - lon1
+    dlat = lat2 - lat1
+    a = np.sin(dlat/2)*2 + np.cos(lat1)*np.cos(lat2)*np.sin(dlon/2)*2
+    return 6371 * 2 * np.arcsin(np.sqrt(a))
+
+df['distance'] = haversine(df['pickup_longitude'], df['pickup_latitude'],
+                           df['dropoff_longitude'], df['dropoff_latitude'])
+
+# Step 6: Remove outliers using IQR (for 'fare_amount' and 'distance')
+def remove_outliers_iqr(data, column):
+    Q1 = data[column].quantile(0.25)
+    Q3 = data[column].quantile(0.75)
+    IQR = Q3 - Q1
+    lower = Q1 - 1.5 * IQR
+    upper = Q3 + 1.5 * IQR
+    return data[(data[column] >= lower) & (data[column] <= upper)]
+
+df = remove_outliers_iqr(df, 'fare_amount')
+df = remove_outliers_iqr(df, 'distance')
+
+# Step 7: Prepare features (X) and target (y)
+X = df[['distance','passenger_count']]
+y = df['fare_amount']
+
+# Step 8: Split data into training and testing
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Step 9: Train Linear Regression model
+lr = LinearRegression().fit(X_train, y_train)
+y_pred_lr = lr.predict(X_test)
+
+# Step 10: Train Random Forest model
+rf = RandomForestRegressor().fit(X_train, y_train)
+y_pred_rf = rf.predict(X_test)
+
+# Step 11: Evaluate models
+def eval_model(name, y_true, y_pred):
+    r2 = r2_score(y_true, y_pred)
+    rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+    print(f"{name}: R² = {r2:.2f}, RMSE = {rmse:.2f}")
+
+eval_model('Linear Regression', y_test, y_pred_lr)
+eval_model('Random Forest', y_test, y_pred_rf)
+
+# Step 12: Visualize predictions
+plt.scatter(y_test, y_pred_rf, alpha=0.3, color='blue')
+plt.xlabel('Actual Fare')
+plt.ylabel('Predicted Fare')
+plt.title('Random Forest: Actual vs Predicted')
+plt.show()
+
